@@ -1,4 +1,4 @@
-import React, { createContext, useState } from "react";
+import React, { createContext, useState , useEffect} from "react";
 import all_product from '../Components/Assets/all_product'
 
 export const ShopContext = createContext(null)  ;   
@@ -12,8 +12,24 @@ export const ShopContext = createContext(null)  ;
     }
 
 const ShopContextProvider = (props) => {  
+const loadCartFromStorage = () => {
+        const storedCart = localStorage.getItem("cartItems");
+        if (storedCart) {
+            try {
+                return JSON.parse(storedCart);
+            } catch (e) {
+                console.error("Failed to parse cart from localStorage", e);
+                return getDefaultCart();
+            }
+        }
+        return getDefaultCart();
+    };
 
-    const [cartItems, setCartItems ] = useState(getDefaultCart())  
+    const [cartItems, setCartItems] = useState(loadCartFromStorage());
+    
+     useEffect(() => {
+        localStorage.setItem("cartItems", JSON.stringify(cartItems));
+    }, [cartItems]);
     
     const addToCart = (itemId) => {
         setCartItems((prev)=> ({...prev, [itemId]:prev[itemId]+1}))
@@ -24,7 +40,20 @@ const ShopContextProvider = (props) => {
         setCartItems((prev)=> ({...prev, [itemId]:prev[itemId]-1}))
     }
 
-    const contextValue = {all_product , cartItems, addToCart,removeFromCart};
+    const getTotalCartAmount = () => {
+        let totalAmount =0
+        for(const item in cartItems){  
+            if(cartItems[item]> 0){
+                let itemInfo = all_product.find((product)=> product.id=== Number(item))
+                totalAmount += itemInfo.new_price * cartItems[item]
+            }
+        }
+         return totalAmount
+    }
+
+
+
+    const contextValue = { getTotalCartAmount, all_product, cartItems, addToCart, removeFromCart};
 
     return (
         <ShopContext.Provider value={contextValue}>     
